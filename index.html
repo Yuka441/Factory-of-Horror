@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PLAYCO: SECTOR 4 — 3D Horror Game</title>
+  <link rel="stylesheet" href="style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Loading Screen -->
+  <div id="loading-screen" class="overlay active">
+    <div class="menu-box">
+      <h1 class="horror-title">PLAYCO: SECTOR 4</h1>
+      <p class="subtitle">INITIALIZING FACTORY SYSTEMS...</p>
+      <div class="progress-bar"><div id="loading-fill"></div></div>
+      <p id="loading-status">Generating 3D geometry &amp; audio...</p>
+    </div>
+  </div>
+
+  <!-- Main Menu -->
+  <div id="main-menu" class="overlay">
+    <div class="menu-box">
+      <div class="badge">CHAPTER 1</div>
+      <h1 class="horror-title">PLAYCO: SECTOR 4</h1>
+      <p class="subtitle">10 years ago, everyone in the factory vanished. Tonight, you go back in.</p>
+      <div class="menu-buttons">
+        <button id="btn-play" class="btn primary">PLAY GAME</button>
+        <button id="btn-settings" class="btn">SETTINGS</button>
+        <button id="btn-controls-info" class="btn">CONTROLS</button>
+      </div>
+      <p class="footer-note">Headphones recommended • Desktop &amp; Mobile Supported</p>
+    </div>
+  </div>
+
+  <!-- Controls Info Modal -->
+  <div id="controls-menu" class="overlay">
+    <div class="menu-box">
+      <h2>CONTROLS</h2>
+      <div class="controls-grid">
+        <div><strong>WASD</strong><span>Move</span></div>
+        <div><strong>Mouse</strong><span>Look Around</span></div>
+        <div><strong>Shift</strong><span>Sprint</span></div>
+        <div><strong>C / Ctrl</strong><span>Crouch (Vents)</span></div>
+        <div><strong>Space</strong><span>Jump</span></div>
+        <div><strong>F</strong><span>Flashlight</span></div>
+        <div><strong>E</strong><span>Interact / Pick Up</span></div>
+        <div><strong>Left / Right Click</strong><span>Blue / Red GrabPack Hand</span></div>
+        <div><strong>Esc</strong><span>Pause Menu</span></div>
+      </div>
+      <button id="btn-controls-back" class="btn">BACK</button>
+    </div>
+  </div>
+
+  <!-- Settings Menu -->
+  <div id="settings-menu" class="overlay">
+    <div class="menu-box">
+      <h2>SETTINGS</h2>
+      <div class="setting-row">
+        <label for="opt-graphics">Graphics Quality</label>
+        <select id="opt-graphics">
+          <option value="low">Low (Mobile / Fast)</option>
+          <option value="medium" selected>Medium (Balanced)</option>
+          <option value="high">High (Shadows &amp; Particles)</option>
+        </select>
+      </div>
+      <div class="setting-row">
+        <label for="opt-master">Master Volume</label>
+        <input id="opt-master" type="range" min="0" max="1" step="0.05" value="0.8" />
+      </div>
+      <div class="setting-row">
+        <label for="opt-sfx">SFX Volume</label>
+        <input id="opt-sfx" type="range" min="0" max="1" step="0.05" value="0.9" />
+      </div>
+      <div class="setting-row">
+        <label for="opt-music">Music &amp; Ambience</label>
+        <input id="opt-music" type="range" min="0" max="1" step="0.05" value="0.7" />
+      </div>
+      <div class="setting-row">
+        <label for="opt-sens">Mouse Sensitivity</label>
+        <input id="opt-sens" type="range" min="0.3" max="2.5" step="0.1" value="1.0" />
+      </div>
+      <div class="setting-row">
+        <label for="opt-mobile">Touch Controls</label>
+        <select id="opt-mobile">
+          <option value="auto" selected>Auto-Detect</option>
+          <option value="on">Always On</option>
+          <option value="off">Off</option>
+        </select>
+      </div>
+      <button id="btn-settings-back" class="btn primary">SAVE &amp; BACK</button>
+    </div>
+  </div>
+
+  <!-- Pause Menu -->
+  <div id="pause-menu" class="overlay">
+    <div class="menu-box">
+      <h2>PAUSED</h2>
+      <div class="menu-buttons">
+        <button id="btn-resume" class="btn primary">RESUME</button>
+        <button id="btn-pause-settings" class="btn">SETTINGS</button>
+        <button id="btn-restart-cp" class="btn">LOAD CHECKPOINT</button>
+        <button id="btn-restart-game" class="btn danger">RESTART GAME</button>
+        <button id="btn-main-menu" class="btn">MAIN MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Document Reader Modal -->
+  <div id="doc-modal" class="overlay">
+    <div class="doc-paper">
+      <h3 id="doc-title">CONFIDENTIAL REPORT</h3>
+      <p id="doc-body"></p>
+      <button id="btn-close-doc" class="btn primary">CLOSE [E / ESC]</button>
+    </div>
+  </div>
+
+  <!-- Cutscene Letterbox & Subtitles -->
+  <div id="cutscene-ui" class="hidden">
+    <div class="letterbox top"></div>
+    <div class="letterbox bottom"></div>
+    <div id="subtitle-box"></div>
+    <button id="btn-skip-cutscene" class="btn small">SKIP CUTSCENE [SPACE]</button>
+  </div>
+
+  <!-- In-Game HUD -->
+  <div id="hud" class="hidden">
+    <div id="damage-vignette"></div>
+    <div id="chase-vignette"></div>
+
+    <div class="hud-top-left">
+      <div class="objective-box">
+        <div class="obj-label">CURRENT OBJECTIVE</div>
+        <div id="objective-text">Explore the Factory Lobby</div>
+      </div>
+      <div id="toast-box" class="hidden"></div>
+    </div>
+
+    <div class="hud-top-right">
+      <button id="btn-mobile-pause" class="hud-icon-btn">❚❚</button>
+      <div class="stat-pill">DOCS: <span id="docs-count">0/3</span></div>
+    </div>
+
+    <div id="crosshair"></div>
+    <div id="interact-prompt" class="hidden">[E] Interact</div>
+
+    <div class="hud-bottom-left">
+      <div class="bar-group">
+        <span>FLASHLIGHT</span>
+        <div class="bar"><div id="battery-fill"></div></div>
+      </div>
+      <div class="bar-group">
+        <span>STAMINA</span>
+        <div class="bar"><div id="stamina-fill"></div></div>
+      </div>
+      <div id="grabpack-status" class="hidden">
+        <span class="hand-badge blue">L: BLUE</span>
+        <span class="hand-badge red">R: RED</span>
+      </div>
+    </div>
+
+    <!-- Mobile Touch Controls -->
+    <div id="mobile-controls" class="hidden">
+      <div id="joystick-zone">
+        <div id="joystick-base"><div id="joystick-stick"></div></div>
+      </div>
+      <div id="touch-look-zone"></div>
+      <div class="mobile-actions">
+        <button id="m-btn-blue" class="m-btn blue">BLUE</button>
+        <button id="m-btn-red" class="m-btn red">RED</button>
+        <button id="m-btn-interact" class="m-btn">USE</button>
+        <button id="m-btn-flash" class="m-btn">LIGHT</button>
+        <button id="m-btn-crouch" class="m-btn">CROUCH</button>
+        <button id="m-btn-sprint" class="m-btn">RUN</button>
+        <button id="m-btn-jump" class="m-btn">JUMP</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over / Jumpscare Screen -->
+  <div id="gameover-screen" class="overlay">
+    <div class="menu-box danger-box">
+      <h1 class="horror-title red-text">YOU WERE CAUGHT</h1>
+      <p id="death-reason">The factory claimed another victim.</p>
+      <div class="menu-buttons">
+        <button id="btn-retry-cp" class="btn primary">RETRY FROM CHECKPOINT</button>
+        <button id="btn-go-menu" class="btn">MAIN MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Victory Screen -->
+  <div id="victory-screen" class="overlay">
+    <div class="menu-box">
+      <div class="badge">CHAPTER 1 COMPLETE</div>
+      <h1 class="horror-title">YOU ESCAPED SECTOR 4</h1>
+      <p>The blast door sealed just in time... but deeper below, something else is waking up.</p>
+      <p id="victory-stats"></p>
+      <div class="menu-buttons">
+        <button id="btn-play-again" class="btn primary">PLAY AGAIN</button>
+        <button id="btn-vic-menu" class="btn">MAIN MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
