@@ -66,10 +66,8 @@ function initThree() {
   camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 80);
   scene.add(camera);
 
-  // Subtle ambient light so it's spooky but readable
   scene.add(new THREE.AmbientLight(0x1e293b, 0.45));
 
-  // Player Flashlight
   flashlight = new THREE.SpotLight(0xfffbeb, 2.6, 26, Math.PI / 5.5, 0.45, 1.5);
   flashlight.position.set(0, 0, 0);
   flashlight.target.position.set(0, 0, -1);
@@ -382,8 +380,17 @@ function animate() {
   const dt = Math.min(0.05, (now - prevTime) / 1000);
   prevTime = now;
 
+  // Live 3D atmospheric backdrop when on Main Menu
+  if (!isPlaying && !inCutscene) {
+    const t = now * 0.00025;
+    camera.position.set(Math.sin(t) * 2.5, 2.2, 4.5);
+    camera.lookAt(0, 2.4, -10);
+    world.flickeringLights.forEach(fl => {
+      fl.light.intensity = Math.random() > 0.94 ? fl.base * 0.15 : fl.base;
+    });
+  }
+
   if (isPlaying && !isPaused && !inCutscene) {
-    // Flashlight & Battery
     if (flashlightOn && battery > 0) {
       battery = Math.max(0, battery - dt * 1.1);
       flashlight.intensity = battery < 15 && Math.random() > 0.85 ? 0.3 : 2.6;
@@ -392,7 +399,6 @@ function animate() {
     }
     document.getElementById('battery-fill').style.width = `${battery}%`;
 
-    // Movement
     const sprinting = (keys['ShiftLeft'] || mobileInput.sprint) && stamina > 5 && !player.crouching;
     const speed = player.crouching ? 2.4 : (sprinting ? 6.2 : 4.0);
     if (sprinting) stamina = Math.max(0, stamina - dt * 22);
@@ -443,7 +449,6 @@ function animate() {
     camera.rotation.y = player.yaw;
     camera.rotation.x = player.pitch;
 
-    // Interaction Raycast
     raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
     const hits = raycaster.intersectObjects(world.interactables, false);
     if (hits.length > 0 && hits[0].distance < 3.4 && hits[0].object.visible) {
@@ -457,7 +462,6 @@ function animate() {
 
     grabPack.update(dt);
 
-    // Monsters & Horror
     const danger = monsters.update(dt, player.pos, player.crouching, killerName => {
       isPlaying = false;
       audio.playJumpscare();
@@ -469,7 +473,6 @@ function animate() {
     document.getElementById('chase-vignette').style.opacity = danger;
     audio.updateHeartbeat(dt, danger);
 
-    // Flicker lights & ambient creaks
     world.flickeringLights.forEach(fl => {
       fl.light.intensity = Math.random() > 0.94 ? fl.base * 0.15 : fl.base;
     });
@@ -479,7 +482,6 @@ function animate() {
       creakTimer = 8 + Math.random() * 12;
     }
 
-    // Victory Check
     if (escapeActive && player.pos.distanceTo(world.safeTrigger.position) < 2.8) {
       isPlaying = false;
       if (document.pointerLockElement) document.exitPointerLock();
@@ -524,8 +526,7 @@ document.getElementById('btn-vic-menu').onclick = () => location.reload();
 document.getElementById('btn-mobile-pause').onclick = () => { isPaused = true; showOverlay('pause-menu'); };
 document.getElementById('btn-close-doc').onclick = () => { showOverlay(null); isPaused = false; };
 
-// Boot
+// Boot directly into Main Menu
 initThree();
-document.getElementById('loading-fill').style.width = '100%';
-setTimeout(() => showOverlay('main-menu'), 500);
+showOverlay('main-menu');
 animate();
